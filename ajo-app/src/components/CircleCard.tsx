@@ -1,8 +1,9 @@
 'use client';
 
 import React from 'react';
+import { motion } from 'framer-motion';
 import { CircleData, formatAddress, formatUSDC, formatNGN } from '@/lib/stellar';
-import { Users, Calendar, ArrowRight } from 'lucide-react';
+import { Users, Calendar, ArrowRight, UserCheck } from 'lucide-react';
 
 interface CircleCardProps {
   circle: CircleData;
@@ -28,8 +29,8 @@ export const CircleCard: React.FC<CircleCardProps> = ({ circle, onSelect }) => {
   const statusConfig = {
     Active: {
       label: `Round ${circle.currentRound + 1} of ${circle.maxMembers}`,
-      dot: 'bg-white',
-      badge: 'text-white bg-zinc-800 border-zinc-700',
+      dot: 'bg-black',
+      badge: 'text-black bg-white border-white font-bold shadow-sm',
     },
     Created: {
       label: 'Open to join',
@@ -38,13 +39,13 @@ export const CircleCard: React.FC<CircleCardProps> = ({ circle, onSelect }) => {
     },
     Completed: {
       label: 'Completed',
-      dot: 'bg-zinc-500',
-      badge: 'text-zinc-400 bg-black border-zinc-800',
+      dot: 'bg-blue-400',
+      badge: 'text-blue-400 bg-blue-950/60 border-blue-800/60 font-semibold',
     },
     Cancelled: {
       label: 'Cancelled',
-      dot: 'bg-zinc-600',
-      badge: 'text-zinc-400 bg-black border-zinc-800',
+      dot: 'bg-rose-400',
+      badge: 'text-rose-400 bg-rose-950/60 border-rose-800/60 font-semibold',
     },
   }[circle.status];
 
@@ -68,7 +69,7 @@ export const CircleCard: React.FC<CircleCardProps> = ({ circle, onSelect }) => {
             className={`flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full border font-mono ${statusConfig.badge}`}
           >
             <span className={`w-1.5 h-1.5 rounded-full ${statusConfig.dot}`} />
-            <span className="font-semibold">{statusConfig.label}</span>
+            <span>{statusConfig.label}</span>
           </div>
         </div>
 
@@ -82,7 +83,7 @@ export const CircleCard: React.FC<CircleCardProps> = ({ circle, onSelect }) => {
               {formatUSDC(potSize)}
             </span>
             <span className="text-[10px] text-zinc-400 block font-mono">
-              {formatNGN(potSize)}
+              ~ {formatNGN(potSize)}
             </span>
           </div>
 
@@ -94,12 +95,12 @@ export const CircleCard: React.FC<CircleCardProps> = ({ circle, onSelect }) => {
               {formatUSDC(circle.amount)}
             </span>
             <span className="text-[10px] text-zinc-400 block font-mono">
-              {formatNGN(circle.amount)}
+              ~ {formatNGN(circle.amount)}
             </span>
           </div>
         </div>
 
-        {/* Roster Progress */}
+        {/* Roster Capacity Progress Bar with Framer Motion on scroll into view */}
         <div className="space-y-1.5 my-3">
           <div className="flex items-center justify-between text-xs font-mono">
             <span className="text-zinc-400 flex items-center gap-1">
@@ -110,23 +111,32 @@ export const CircleCard: React.FC<CircleCardProps> = ({ circle, onSelect }) => {
             </span>
           </div>
           <div className="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
-            <div
-              style={{ width: `${progressPercent}%` }}
-              className="h-full bg-white rounded-full transition-all"
+            <motion.div
+              initial={{ width: 0 }}
+              whileInView={{ width: `${progressPercent}%` }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.6, ease: 'easeOut' }}
+              className="h-full bg-white rounded-full"
             />
           </div>
         </div>
       </div>
 
-      {/* Footer Meta & Action */}
+      {/* Footer Meta & Action with Payout Turn Indicator */}
       <div className="mt-4 pt-3 border-t border-zinc-800 flex items-center justify-between text-xs font-mono text-zinc-400">
         <div>
           {circle.status === 'Active' && circle.payoutOrder[circle.currentRound] ? (
-            <span>
-              Turn: <span className="text-zinc-200">{formatAddress(circle.payoutOrder[circle.currentRound])}</span>
+            <span className="flex items-center gap-1">
+              <UserCheck className="w-3.5 h-3.5 text-white" />
+              <span>Turn:</span>{' '}
+              <span className="text-white font-bold">
+                {formatAddress(circle.payoutOrder[circle.currentRound])}
+              </span>
             </span>
           ) : (
-            <span>Admin: <span className="text-zinc-300">{formatAddress(circle.admin)}</span></span>
+            <span>
+              Admin: <span className="text-zinc-300">{formatAddress(circle.admin)}</span>
+            </span>
           )}
         </div>
 
