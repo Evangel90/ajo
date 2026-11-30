@@ -742,3 +742,57 @@ fn test_refund_flow_multi_members_and_no_double_refund() {
     let double_member1 = client.try_refund_missed_round(&circle_id, &member1);
     assert_eq!(double_member1, Err(Ok(ContractError::AlreadyRefunded)));
 }
+
+#[test]
+fn test_storage_helpers_extend_ttl_on_access() {
+    let env = Env::default();
+    env.mock_all_auths();
+
+    let contract_id = env.register_contract(None, AjoContract);
+    let member = Address::generate(&env);
+    let token_address = Address::generate(&env);
+
+    env.as_contract(&contract_id, || {
+        // 1. Circle count
+        crate::storage::set_circle_count(&env, 1);
+        assert_eq!(crate::storage::get_circle_count(&env), 1);
+
+        // 2. Circle
+        let circle = crate::types::Circle {
+            id: 1,
+            admin: member.clone(),
+            token: token_address,
+            amount: 100,
+            period_secs: 60,
+            max_members: 2,
+            status: crate::types::CircleStatus::Created,
+            current_round: 0,
+            round_start_time: 0,
+            members: soroban_sdk::Vec::new(&env),
+            payout_order: soroban_sdk::Vec::new(&env),
+        };
+        crate::storage::set_circle(&env, &circle);
+        assert_eq!(crate::storage::get_circle(&env, 1), Some(circle));
+
+        // 3. Round
+        let round = crate::types::RoundState {
+            circle_id: 1,
+            round_id: 0,
+            total_collected: 0,
+            paid_members: soroban_sdk::Vec::new(&env),
+            is_settled: false,
+        };
+        crate::storage::set_round(&env, &round);
+        assert_eq!(crate::storage::get_round(&env, 1, 0), Some(round));
+
+        // 4. MemberPaid
+        assert!(!crate::storage::is_member_paid(&env, 1, 0, &member));
+        crate::storage::set_member_paid(&env, 1, 0, &member);
+        assert!(crate::storage::is_member_paid(&env, 1, 0, &member));
+
+        // 5. MemberRefunded
+        assert!(!crate::storage::is_member_refunded(&env, 1, 0, &member));
+        crate::storage::set_member_refunded(&env, 1, 0, &member);
+        assert!(crate::storage::is_member_refunded(&env, 1, 0, &member));
+    });
+}

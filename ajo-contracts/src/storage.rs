@@ -6,10 +6,15 @@ pub const PERSISTENT_BUMP_AMOUNT: u32 = 500_000;
 pub const PERSISTENT_LIFETIME_THRESHOLD: u32 = 100_000;
 
 pub fn get_circle_count(env: &Env) -> u64 {
-    env.storage()
+    let count = env
+        .storage()
         .instance()
         .get(&DataKey::CircleCount)
-        .unwrap_or(0)
+        .unwrap_or(0);
+    env.storage()
+        .instance()
+        .extend_ttl(PERSISTENT_LIFETIME_THRESHOLD, INSTANCE_BUMP_AMOUNT);
+    count
 }
 
 pub fn set_circle_count(env: &Env, count: u64) {
@@ -69,10 +74,16 @@ pub fn set_round(env: &Env, round: &RoundState) {
 
 pub fn is_member_paid(env: &Env, circle_id: u64, round_id: u32, member: &Address) -> bool {
     let key = DataKey::MemberPaid(circle_id, round_id, member.clone());
-    env.storage()
-        .persistent()
-        .get::<DataKey, bool>(&key)
-        .unwrap_or(false)
+    if let Some(paid) = env.storage().persistent().get::<DataKey, bool>(&key) {
+        env.storage().persistent().extend_ttl(
+            &key,
+            PERSISTENT_LIFETIME_THRESHOLD,
+            PERSISTENT_BUMP_AMOUNT,
+        );
+        paid
+    } else {
+        false
+    }
 }
 
 pub fn set_member_paid(env: &Env, circle_id: u64, round_id: u32, member: &Address) {
@@ -87,10 +98,16 @@ pub fn set_member_paid(env: &Env, circle_id: u64, round_id: u32, member: &Addres
 
 pub fn is_member_refunded(env: &Env, circle_id: u64, round_id: u32, member: &Address) -> bool {
     let key = DataKey::MemberRefunded(circle_id, round_id, member.clone());
-    env.storage()
-        .persistent()
-        .get::<DataKey, bool>(&key)
-        .unwrap_or(false)
+    if let Some(refunded) = env.storage().persistent().get::<DataKey, bool>(&key) {
+        env.storage().persistent().extend_ttl(
+            &key,
+            PERSISTENT_LIFETIME_THRESHOLD,
+            PERSISTENT_BUMP_AMOUNT,
+        );
+        refunded
+    } else {
+        false
+    }
 }
 
 pub fn set_member_refunded(env: &Env, circle_id: u64, round_id: u32, member: &Address) {
